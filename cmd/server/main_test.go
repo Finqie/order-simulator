@@ -68,3 +68,21 @@ func TestPlaceOrderInvalidAmount(t *testing.T) {
 	}
 
 }
+
+func TestCancelOrder(t *testing.T) {
+	book := ob.Book{}
+	if _, err := book.Place(ob.Buy, "Anna", 4, 9900); err != nil {
+		t.Fatal(err)
+	}
+	router := newRouter(&book)
+	r := httptest.NewRequest("DELETE", "/orders/1", nil)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		t.Fatalf("DELETE /orders/1: получил статус %d, ожидали: %d", w.Code, http.StatusOK)
+	}
+	b, s := book.Snapshot()
+	if len(b)+len(s) != 0 {
+		t.Fatalf("В стакане остались заявки: покупки %+v, продажи: %+v", b, s)
+	}
+}
