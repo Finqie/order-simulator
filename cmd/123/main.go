@@ -7,13 +7,13 @@ import (
 
 func main() {
 	counter := 0
-    var mu sync.Mutex
+	var mu sync.Mutex
 	var wg sync.WaitGroup
 	wg.Add(2)
 
 	increment := func() {
-        mu.Lock()
-        defer mu.Unlock()
+		mu.Lock()
+		defer mu.Unlock()
 		counter++
 		wg.Done()
 	}

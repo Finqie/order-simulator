@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	ob "order-simulator"
-	"testing"
 	"strings"
+	"testing"
 )
 
 func TestShowBook(t *testing.T) {
@@ -14,10 +14,10 @@ func TestShowBook(t *testing.T) {
 	if _, err := bo.Place(ob.Buy, "Anna", 4, 9900); err != nil {
 		t.Fatal(err)
 	}
-    router := newRouter(&bo)
-    r := httptest.NewRequest("GET", "/book", nil)
-    w := httptest.NewRecorder()
-    router.ServeHTTP(w, r)
+	router := newRouter(&bo)
+	r := httptest.NewRequest("GET", "/book", nil)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
 	if w.Code != http.StatusOK {
 		t.Fatalf("GET /book: получил статус %d , ожидали %d", w.Code, 200)
 	}
@@ -37,37 +37,34 @@ func TestShowBook(t *testing.T) {
 	t.Log(got)
 }
 
-
-func TestPlaceOrder (t *testing.T) {
-    book := ob.Book{}
-    router := newRouter(&book)
-    body := strings.NewReader(`{"side":"buy","owner":"Анна","amount":4,"limitPrice":9900}`)
-    r := httptest.NewRequest("POST", "/orders", body)
-    w := httptest.NewRecorder()
-    router.ServeHTTP(w, r)
-    if w.Code != http.StatusCreated{
+func TestPlaceOrder(t *testing.T) {
+	book := ob.Book{}
+	router := newRouter(&book)
+	body := strings.NewReader(`{"side":"buy","owner":"Анна","amount":4,"limitPrice":9900}`)
+	r := httptest.NewRequest("POST", "/orders", body)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	if w.Code != http.StatusCreated {
 		t.Fatalf("POST /orders: получил статус %d , ожидали %d. Ответ: %v", w.Code, 201, w.Body)
-    }
-    var receipt ob.Receipt
-    if err := json.NewDecoder(w.Body).Decode(&receipt); err != nil{
-	    t.Fatal(err)
-    }
-    if receipt.Remaining != 4 {
-	    t.Fatalf("ожидали остаток 4, получили %d", receipt.Remaining)
-    }
+	}
+	var receipt ob.Receipt
+	if err := json.NewDecoder(w.Body).Decode(&receipt); err != nil {
+		t.Fatal(err)
+	}
+	if receipt.Remaining != 4 {
+		t.Fatalf("ожидали остаток 4, получили %d", receipt.Remaining)
+	}
 }
 
-
-func TestPlaceOrderInvalidAmount (t *testing.T) {
-    book := ob.Book{}
-    router := newRouter(&book)
-    body := strings.NewReader(`{"side":"buy","owner":"Анна","amount":0,"limitPrice":9900}`)
-    r := httptest.NewRequest("POST", "/orders", body)
-    w := httptest.NewRecorder()
-    router.ServeHTTP(w, r)
-    if w.Code != http.StatusBadRequest{
+func TestPlaceOrderInvalidAmount(t *testing.T) {
+	book := ob.Book{}
+	router := newRouter(&book)
+	body := strings.NewReader(`{"side":"buy","owner":"Анна","amount":0,"limitPrice":9900}`)
+	r := httptest.NewRequest("POST", "/orders", body)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	if w.Code != http.StatusBadRequest {
 		t.Fatalf("POST /orders: получил статус %d , ожидали %d. Ответ: %v", w.Code, http.StatusBadRequest, w.Body)
-    }
-
+	}
 
 }

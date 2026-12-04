@@ -20,10 +20,10 @@ func showBook(w http.ResponseWriter, r *http.Request, bb *ob.Book) {
 	json.NewEncoder(w).Encode(answer)
 }
 
-type placeOrderRequest struct{
-    Side string `json:"side"`
-    Owner string `json:"owner"`
-    Amount     int    `json:"amount"`
+type placeOrderRequest struct {
+	Side       string `json:"side"`
+	Owner      string `json:"owner"`
+	Amount     int    `json:"amount"`
 	LimitPrice int    `json:"limitPrice"`
 }
 
@@ -34,23 +34,23 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
 		return
 	}
 	var side ob.Side
-	switch req.Side{
+	switch req.Side {
 	case "buy":
-	    side = ob.Buy
+		side = ob.Buy
 	case "sell":
-	    side = ob.Sell
+		side = ob.Sell
 	default:
-	    http.Error(w, "bad side", http.StatusBadRequest)
-	    return
+		http.Error(w, "bad side", http.StatusBadRequest)
+		return
 	}
 	receipt, err := book.Place(side, req.Owner, req.Amount, req.LimitPrice)
-    if err != nil {
-	    http.Error(w, err.Error(), http.StatusBadRequest)
-	    return
-    }
-    w.Header().Set("Content-Type", "application/json")
-    w.WriteHeader(http.StatusCreated)
-    json.NewEncoder(w).Encode(receipt)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(receipt)
 }
 
 func main() {
@@ -62,13 +62,13 @@ func main() {
 	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book)))
 }
 
-func newRouter(book *ob.Book) http.Handler{
-    mux := http.NewServeMux()
-    mux.HandleFunc("GET /book", func(w http.ResponseWriter, r *http.Request){
-        showBook(w, r, book)
-    })
-    mux.HandleFunc("POST /orders", func(w http.ResponseWriter, r *http.Request){
-        placeOrder(w,r,book)
-    })
-    return mux
+func newRouter(book *ob.Book) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /book", func(w http.ResponseWriter, r *http.Request) {
+		showBook(w, r, book)
+	})
+	mux.HandleFunc("POST /orders", func(w http.ResponseWriter, r *http.Request) {
+		placeOrder(w, r, book)
+	})
+	return mux
 }

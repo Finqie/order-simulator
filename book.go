@@ -122,7 +122,7 @@ func (b *Book) Cancel(id uint64) (int, bool) {
 				*queue = slices.Delete(*queue, i, i+1)
 				return order.Amount, true
 			}
-		}  
+		}
 	}
 	return 0, false
 }
