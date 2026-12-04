@@ -2,16 +2,11 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	ob "order-simulator"
+	"strconv"
 )
-
-func hello(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	fmt.Fprintf(w, "Hello, %s!", name)
-}
 
 func showBook(w http.ResponseWriter, r *http.Request, bb *ob.Book) {
 	b, s := bb.Snapshot()
@@ -53,6 +48,23 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
 	json.NewEncoder(w).Encode(receipt)
 }
 
+func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
+	// 1. взять текст номера из адреса
+	textID := r.PathValue("id")
+	id, err := strconv.ParseUint(textID, 10, 64)
+	if err != nil {
+		http.Error(w, "Can't convert id to int", http.StatusBadRequest)
+		return
+	}
+	amountCANCELED, ok := book.Cancel(id)
+	if !ok {
+		http.Error(w, "Order not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]int{"cancelled": amountCANCELED})
+}
+
 func main() {
 	book := ob.Book{}
 	_, err := book.Place(ob.Buy, "Anna", 4, 9900)
@@ -69,6 +81,9 @@ func newRouter(book *ob.Book) http.Handler {
 	})
 	mux.HandleFunc("POST /orders", func(w http.ResponseWriter, r *http.Request) {
 		placeOrder(w, r, book)
+	})
+	mux.HandleFunc("DELETE /orders/{id}", func(w http.ResponseWriter, r *http.Request) {
+		cancelOrder(w, r, book)
 	})
 	return mux
 }
