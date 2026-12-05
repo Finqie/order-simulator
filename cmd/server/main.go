@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"log"
 	"net/http"
 	ob "order-simulator"
 	"strconv"
+	"time"
 )
 
 func showBook(w http.ResponseWriter, r *http.Request, bb *ob.Book) {
@@ -66,11 +69,22 @@ func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
 }
 
 func main() {
-	book := ob.Book{}
-	_, err := book.Place(ob.Buy, "Anna", 4, 9900)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, "host=::1 port=5432 user=postgres dbname=order_simulator")
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer pool.Close()
+	if err := pool.Ping(ctx); err != nil {
+		log.Fatal(err)
+	}
+	book := ob.Book{}
+	_, err = book.Place(ob.Buy, "Anna", 4, 9900)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book)))
 }
 
