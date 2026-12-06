@@ -25,7 +25,7 @@ type placeOrderRequest struct {
 	LimitPrice int    `json:"limitPrice"`
 }
 
-func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
+func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgxpool.Pool) {
 	var req placeOrderRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
@@ -42,16 +42,32 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
 		return
 	}
 	receipt, err := book.Place(side, req.Owner, req.Amount, req.LimitPrice)
+
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+	if pool != nil {
+		err1 := saveOrder(r.Context(), pool, receipt.ID, side, req.Owner, req.Amount, req.LimitPrice)
+		if err1 != nil {
+			log.Println("saveOrder:", err1)
+			http.Error(w, "Can't connect to DB", http.StatusInternalServerError)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(receipt)
 }
 
-func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book) {
+//func saveOrder(ctx context.Context, pool *pgxpool.Pool, id uint64, side ob.Side, owner string, amount, limitPrice int) error {
+//	_, err := pool.Exec(ctx, `INSERT INTO order_commands (id, side, owner, amount, limit_price)
+//                              VALUES ($1, $2, $3, $4, $5)`,
+//		id, side, owner, amount, limitPrice)
+//	return err
+//}
+
+func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgxpool.Pool) {
 	// 1. взять текст номера из адреса
 	textID := r.PathValue("id")
 	id, err := strconv.ParseUint(textID, 10, 64)
@@ -85,19 +101,19 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book)))
+	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book, pool)))
 }
 
-func newRouter(book *ob.Book) http.Handler {
+func newRouter(book *ob.Book, pool *pgxpool.Pool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /book", func(w http.ResponseWriter, r *http.Request) {
 		showBook(w, r, book)
 	})
 	mux.HandleFunc("POST /orders", func(w http.ResponseWriter, r *http.Request) {
-		placeOrder(w, r, book)
+		placeOrder(w, r, book, pool)
 	})
 	mux.HandleFunc("DELETE /orders/{id}", func(w http.ResponseWriter, r *http.Request) {
-		cancelOrder(w, r, book)
+		cancelOrder(w, r, book, pool)
 	})
 	return mux
 }

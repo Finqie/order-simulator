@@ -14,7 +14,7 @@ func TestShowBook(t *testing.T) {
 	if _, err := bo.Place(ob.Buy, "Anna", 4, 9900); err != nil {
 		t.Fatal(err)
 	}
-	router := newRouter(&bo)
+	router := newRouter(&bo, nil)
 	r := httptest.NewRequest("GET", "/book", nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, r)
@@ -39,7 +39,7 @@ func TestShowBook(t *testing.T) {
 
 func TestPlaceOrder(t *testing.T) {
 	book := ob.Book{}
-	router := newRouter(&book)
+	router := newRouter(&book, nil)
 	body := strings.NewReader(`{"side":"buy","owner":"Анна","amount":4,"limitPrice":9900}`)
 	r := httptest.NewRequest("POST", "/orders", body)
 	w := httptest.NewRecorder()
@@ -58,7 +58,7 @@ func TestPlaceOrder(t *testing.T) {
 
 func TestPlaceOrderInvalidAmount(t *testing.T) {
 	book := ob.Book{}
-	router := newRouter(&book)
+	router := newRouter(&book, nil)
 	body := strings.NewReader(`{"side":"buy","owner":"Анна","amount":0,"limitPrice":9900}`)
 	r := httptest.NewRequest("POST", "/orders", body)
 	w := httptest.NewRecorder()
@@ -74,7 +74,7 @@ func TestCancelOrder(t *testing.T) {
 	if _, err := book.Place(ob.Buy, "Anna", 4, 9900); err != nil {
 		t.Fatal(err)
 	}
-	router := newRouter(&book)
+	router := newRouter(&book, nil)
 	r := httptest.NewRequest("DELETE", "/orders/1", nil)
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, r)
