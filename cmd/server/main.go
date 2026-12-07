@@ -89,6 +89,23 @@ func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pg
 	json.NewEncoder(w).Encode(map[string]int{"cancelled": amountCANCELED})
 }
 
+func restoreBook(ctx context.Context, pool *pgxpool.Pool) error {
+	rows, err := pool.Query(ctx, `SELECT id, kind FROM order_commands ORDER BY id`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind string
+		var id uint64
+		if err := rows.Scan(&id, &kind); err != nil {
+			return err
+		}
+		log.Println(id, kind)
+	}
+	return rows.Err()
+}
+
 func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -101,6 +118,11 @@ func main() {
 		log.Fatal(err)
 	}
 	book := ob.Book{}
+	err = restoreBook(ctx, pool)
+	if err != nil {
+		log.Fatal("Can't restore", err)
+	}
+	log.Println("ТУТ БУДУ ВОССТАНАВЛИВАТЬ")
 	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book, pool)))
 }
 
