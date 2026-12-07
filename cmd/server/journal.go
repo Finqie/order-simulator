@@ -14,9 +14,18 @@ func saveOrder(ctx context.Context, pool *pgxpool.Pool, id uint64, side ob.Side,
 	return err
 }
 
-func saveCancel(ctx context.Context, pool *pgxpool.Pool, cmdID, targetID uint64) error {
-	_, err := pool.Exec(ctx, `INSERT INTO order_commands (id, kind, target_id)
-	                          VALUES ($1, 'cancel', $2)`,
-		cmdID, targetID)
+func saveCancel(ctx context.Context, pool *pgxpool.Pool, targetID uint64) error {
+	_, err := pool.Exec(ctx, `INSERT INTO order_commands (kind, target_id)
+	                          VALUES ('cancel', $1)`,
+		targetID)
 	return err
 }
+
+//if pool != nil {
+//		err1 := saveOrder(r.Context(), pool, receipt.ID, side, req.Owner, req.Amount, req.LimitPrice)
+//		if err1 != nil {
+//			log.Println("saveOrder:", err1)
+//			http.Error(w, "Can't connect to DB", http.StatusInternalServerError)
+//			return
+//		}
+//	}

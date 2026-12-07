@@ -60,13 +60,6 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgx
 	json.NewEncoder(w).Encode(receipt)
 }
 
-//func saveOrder(ctx context.Context, pool *pgxpool.Pool, id uint64, side ob.Side, owner string, amount, limitPrice int) error {
-//	_, err := pool.Exec(ctx, `INSERT INTO order_commands (id, side, owner, amount, limit_price)
-//                              VALUES ($1, $2, $3, $4, $5)`,
-//		id, side, owner, amount, limitPrice)
-//	return err
-//}
-
 func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgxpool.Pool) {
 	// 1. взять текст номера из адреса
 	textID := r.PathValue("id")
@@ -80,6 +73,14 @@ func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pg
 		http.Error(w, "Order not found", http.StatusNotFound)
 		return
 	}
+	if pool != nil {
+		if err := saveCancel(r.Context(), pool, id); err != nil {
+			log.Println(err)
+			http.Error(w, "DB error", http.StatusInternalServerError)
+			return
+		}
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]int{"cancelled": amountCANCELED})
 }
