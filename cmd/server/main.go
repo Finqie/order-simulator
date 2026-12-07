@@ -116,7 +116,6 @@ func restoreBook(ctx context.Context, pool *pgxpool.Pool, book *ob.Book) error {
 				return errors.New("cancel: order not found")
 			}
 		}
-		log.Println(id, kind, side, owner, amount, limit_price, target_id)
 	}
 	return rows.Err()
 }
@@ -137,7 +136,7 @@ func main() {
 	if err != nil {
 		log.Fatal("Can't restore", err)
 	}
-	log.Println("ТУТ БУДУ ВОССТАНАВЛИВАТЬ")
+	log.Println("Book restored successfully")
 	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book, pool)))
 }
 
