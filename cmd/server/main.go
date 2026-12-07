@@ -9,6 +9,7 @@ import (
 	"net/http"
 	ob "order-simulator"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -26,6 +27,8 @@ type placeOrderRequest struct {
 	LimitPrice int    `json:"limitPrice"`
 }
 
+var writeMtx sync.Mutex
+
 func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgxpool.Pool) {
 	var req placeOrderRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -42,7 +45,8 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgx
 		http.Error(w, "bad side", http.StatusBadRequest)
 		return
 	}
-
+	writeMtx.Lock()
+	defer writeMtx.Unlock()
 	var id uint64
 	if pool != nil {
 		var err1 error
@@ -73,8 +77,9 @@ func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pg
 		http.Error(w, "Can't convert id to int", http.StatusBadRequest)
 		return
 	}
-	amountCANCELED, ok := book.Cancel(id)
-	if !ok {
+	writeMtx.Lock()
+	defer writeMtx.Unlock()
+	if !book.IsOpen(id) {
 		http.Error(w, "Order not found", http.StatusNotFound)
 		return
 	}
@@ -85,6 +90,7 @@ func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pg
 			return
 		}
 	}
+	amountCANCELED, _ := book.Cancel(id)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]int{"cancelled": amountCANCELED})

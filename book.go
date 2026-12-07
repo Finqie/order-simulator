@@ -144,3 +144,18 @@ func (b *Book) Snapshot() (buys, sales []RestingOrder) {
 	defer b.mu.Unlock()
 	return slices.Clone(b.buys), slices.Clone(b.sales)
 }
+
+func (b *Book) IsOpen(id uint64) bool {
+	buys, sells := b.Snapshot()
+	for _, order := range buys {
+		if order.ID == id {
+			return true
+		}
+	}
+	for _, order := range sells {
+		if order.ID == id {
+			return true
+		}
+	}
+	return false
+}
