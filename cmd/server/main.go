@@ -41,20 +41,24 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgx
 		http.Error(w, "bad side", http.StatusBadRequest)
 		return
 	}
-	receipt, err := book.Place(side, req.Owner, req.Amount, req.LimitPrice)
 
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
+	var id uint64
 	if pool != nil {
-		err1 := saveOrder(r.Context(), pool, receipt.ID, side, req.Owner, req.Amount, req.LimitPrice)
+		var err1 error
+		id, err1 = saveOrder(r.Context(), pool, side, req.Owner, req.Amount, req.LimitPrice)
 		if err1 != nil {
 			log.Println("saveOrder:", err1)
 			http.Error(w, "Can't connect to DB", http.StatusInternalServerError)
 			return
 		}
 	}
+	receipt, err2 := book.PlaceWithID(id, side, req.Owner, req.Amount, req.LimitPrice)
+	if err2 != nil {
+		log.Println("PlaceWithID", err2)
+		http.Error(w, "Can't place the order", http.StatusBadRequest)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(receipt)

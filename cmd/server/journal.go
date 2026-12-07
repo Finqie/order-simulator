@@ -7,11 +7,12 @@ import (
 	ob "order-simulator"
 )
 
-func saveOrder(ctx context.Context, pool *pgxpool.Pool, id uint64, side ob.Side, owner string, amount, limitPrice int) error {
-	_, err := pool.Exec(ctx, `INSERT INTO order_commands (id, side, owner, amount, limit_price)
-                              VALUES ($1, $2, $3, $4, $5)`,
-		id, side, owner, amount, limitPrice)
-	return err
+func saveOrder(ctx context.Context, pool *pgxpool.Pool, side ob.Side, owner string, amount, limitPrice int) (uint64, error) {
+	var id uint64
+	err := pool.QueryRow(ctx, `INSERT INTO order_commands (side, owner, amount, limit_price)
+                              VALUES ($1, $2, $3, $4) RETURNING id`,
+		side, owner, amount, limitPrice).Scan(&id)
+	return id, err
 }
 
 func saveCancel(ctx context.Context, pool *pgxpool.Pool, targetID uint64) error {
@@ -20,12 +21,3 @@ func saveCancel(ctx context.Context, pool *pgxpool.Pool, targetID uint64) error 
 		targetID)
 	return err
 }
-
-//if pool != nil {
-//		err1 := saveOrder(r.Context(), pool, receipt.ID, side, req.Owner, req.Amount, req.LimitPrice)
-//		if err1 != nil {
-//			log.Println("saveOrder:", err1)
-//			http.Error(w, "Can't connect to DB", http.StatusInternalServerError)
-//			return
-//		}
-//	}

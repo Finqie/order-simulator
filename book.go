@@ -41,8 +41,16 @@ type Book struct {
 	sales  []RestingOrder // Продажи от самой дешёвой к самой дорогой.
 }
 
-// Place исполняет встречные заявки и ставит остаток в очередь.
 func (b *Book) Place(side Side, owner string, amount, limitPrice int) (Receipt, error) {
+	return b.place(0, side, owner, amount, limitPrice)
+}
+
+func (b *Book) PlaceWithID(id uint64, side Side, owner string, amount, limitPrice int) (Receipt, error) {
+	return b.place(id, side, owner, amount, limitPrice)
+}
+
+// Place исполняет встречные заявки и ставит остаток в очередь.
+func (b *Book) place(id uint64, side Side, owner string, amount, limitPrice int) (Receipt, error) {
 	if side != Buy && side != Sell {
 		return Receipt{}, errors.New("неизвестная сторона заявки")
 	}
@@ -51,9 +59,12 @@ func (b *Book) Place(side Side, owner string, amount, limitPrice int) (Receipt, 
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if id == 0 {
+		b.lastID++
+		id = b.lastID
+	}
 
-	b.lastID++
-	incoming := RestingOrder{ID: b.lastID, Owner: owner, Price: limitPrice, Amount: amount}
+	incoming := RestingOrder{ID: id, Owner: owner, Price: limitPrice, Amount: amount}
 	receipt := Receipt{ID: incoming.ID}
 	var own, opposite *[]RestingOrder
 	if side == Buy {
