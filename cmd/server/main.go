@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"log"
 	"net/http"
@@ -89,19 +90,33 @@ func cancelOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pg
 	json.NewEncoder(w).Encode(map[string]int{"cancelled": amountCANCELED})
 }
 
-func restoreBook(ctx context.Context, pool *pgxpool.Pool) error {
-	rows, err := pool.Query(ctx, `SELECT id, kind FROM order_commands ORDER BY id`)
+func restoreBook(ctx context.Context, pool *pgxpool.Pool, book *ob.Book) error {
+	rows, err := pool.Query(ctx, `SELECT id, kind, COALESCE(side, 0), COALESCE(owner, ''), COALESCE(amount, 0), COALESCE(limit_price, 0), COALESCE(target_id, 0) FROM order_commands ORDER BY id`)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var kind string
-		var id uint64
-		if err := rows.Scan(&id, &kind); err != nil {
+		var kind, owner string
+		var id, target_id uint64
+		var side ob.Side
+		var limit_price, amount int
+		if err := rows.Scan(&id, &kind, &side, &owner, &amount, &limit_price, &target_id); err != nil {
 			return err
 		}
-		log.Println(id, kind)
+		if kind == "place" {
+			_, err = book.PlaceWithID(id, side, owner, amount, limit_price)
+			if err != nil {
+				return err
+			}
+		} else if kind == "cancel" {
+			var ok bool
+			_, ok = book.Cancel(target_id)
+			if !ok {
+				return errors.New("cancel: order not found")
+			}
+		}
+		log.Println(id, kind, side, owner, amount, limit_price, target_id)
 	}
 	return rows.Err()
 }
@@ -118,7 +133,7 @@ func main() {
 		log.Fatal(err)
 	}
 	book := ob.Book{}
-	err = restoreBook(ctx, pool)
+	err = restoreBook(ctx, pool, &book)
 	if err != nil {
 		log.Fatal("Can't restore", err)
 	}
