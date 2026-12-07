@@ -101,11 +101,6 @@ func main() {
 		log.Fatal(err)
 	}
 	book := ob.Book{}
-	_, err = book.Place(ob.Buy, "Anna", 4, 9900)
-	if err != nil {
-		log.Fatal(err)
-	}
-
 	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book, pool)))
 }
 
