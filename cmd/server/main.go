@@ -45,6 +45,10 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgx
 		http.Error(w, "bad side", http.StatusBadRequest)
 		return
 	}
+	if req.Owner == "" || req.Amount <= 0 || req.LimitPrice <= 0 {
+		http.Error(w, "owner, amount and limitPrice are required", http.StatusBadRequest)
+		return
+	}
 	writeMtx.Lock()
 	defer writeMtx.Unlock()
 	var id uint64
