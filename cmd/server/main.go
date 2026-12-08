@@ -6,6 +6,7 @@ import (
 	"errors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"log"
+	"math"
 	"net/http"
 	ob "order-simulator"
 	"strconv"
@@ -47,6 +48,10 @@ func placeOrder(w http.ResponseWriter, r *http.Request, book *ob.Book, pool *pgx
 	}
 	if req.Owner == "" || req.Amount <= 0 || req.LimitPrice <= 0 {
 		http.Error(w, "owner, amount and limitPrice are required", http.StatusBadRequest)
+		return
+	}
+	if req.Amount > math.MaxInt32 || req.LimitPrice > math.MaxInt32 {
+		http.Error(w, "amount or limitPrice is too large", http.StatusBadRequest)
 		return
 	}
 	writeMtx.Lock()
