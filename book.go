@@ -142,7 +142,7 @@ func (b *Book) Cancel(id uint64) (int, bool) {
 func (b *Book) Snapshot() (buys, sales []RestingOrder) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return slices.Clone(b.buys), slices.Clone(b.sales)
+	return append([]RestingOrder{}, b.buys...), append([]RestingOrder{}, b.sales...)
 }
 
 func (b *Book) IsOpen(id uint64) bool {
