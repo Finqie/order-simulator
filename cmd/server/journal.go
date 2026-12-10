@@ -2,9 +2,8 @@ package main
 
 import (
 	"context"
-
 	"github.com/jackc/pgx/v5/pgxpool"
-	ob "order-simulator"
+	ob "order-simulator/internal/orderbook"
 )
 
 func saveOrder(ctx context.Context, pool *pgxpool.Pool, side ob.Side, owner string, amount, limitPrice int) (uint64, error) {

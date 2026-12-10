@@ -3,8 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
-
-	orderbook "order-simulator"
+	"order-simulator/internal/orderbook"
 )
 
 func main() {

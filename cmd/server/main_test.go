@@ -6,7 +6,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"net/http"
 	"net/http/httptest"
-	ob "order-simulator"
+	ob "order-simulator/internal/orderbook"
 	"os"
 	"slices"
 	"strings"

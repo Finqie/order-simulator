@@ -8,7 +8,8 @@ import (
 	"log"
 	"math"
 	"net/http"
-	ob "order-simulator"
+	ob "order-simulator/internal/orderbook"
+
 	"strconv"
 	"sync"
 	"time"
