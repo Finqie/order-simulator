@@ -1,4 +1,5 @@
 services:
+
   db:
     image: postgres:17
     environment:
@@ -8,4 +9,18 @@ services:
       - "5433:5432"
     volumes:
       - ./migrations:/docker-entrypoint-initdb.d
-    
+      - dbdata:/var/lib/postgresql/data
+
+  server:
+    build: .
+    environment:
+      DATABASE_URL: "host=db port=5432 user=postgres dbname=order_simulator"
+      PGPASSWORD: ${PGPASSWORD:-demo}
+      ADDR: "0.0.0.0:8081"
+    ports:
+      - "8081:8081"
+    restart: on-failure
+
+
+volumes:
+  dbdata:

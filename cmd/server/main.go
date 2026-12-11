@@ -9,7 +9,7 @@ import (
 	"math"
 	"net/http"
 	ob "order-simulator/internal/orderbook"
-
+	"os"
 	"strconv"
 	"sync"
 	"time"
@@ -139,7 +139,11 @@ func restoreBook(ctx context.Context, pool *pgxpool.Pool, book *ob.Book) error {
 func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	pool, err := pgxpool.New(ctx, "host=::1 port=5432 user=postgres dbname=order_simulator")
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		dsn = "host=::1 port=5432 user=postgres dbname=order_simulator"
+	}
+	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -153,7 +157,11 @@ func main() {
 		log.Fatal("Can't restore", err)
 	}
 	log.Println("Book restored successfully")
-	log.Fatal(http.ListenAndServe("127.0.0.1:8081", newRouter(&book, pool)))
+	addr := os.Getenv("ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8081"
+	}
+	log.Fatal(http.ListenAndServe(addr, newRouter(&book, pool)))
 }
 
 func newRouter(book *ob.Book, pool *pgxpool.Pool) http.Handler {
